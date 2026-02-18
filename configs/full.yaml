@@ -1,0 +1,73 @@
+project:
+  name: msmarco-qatp-colbert
+  seed: 13
+  deterministic: true
+  device: cuda
+
+paths:
+  data_root: data
+  raw_dir: data/raw
+  processed_dir: data/processed
+  artifacts_dir: artifacts
+  checkpoints_dir: artifacts/checkpoints
+
+data:
+  mode: full
+  download: true
+  verify_checksums: true
+  triples_subset: 5000000
+
+tokenization:
+  min_freq: 2
+  max_query_tokens: 24
+  max_doc_tokens: 180
+
+training:
+  epochs: 2
+  batch_size: 64
+  lr: 0.0002
+  weight_decay: 0.01
+  margin: 0.2
+  embedding_dim: 256
+  gate_loss_weight: 0.01
+
+evaluation:
+  top_k: 100
+  bootstrap_samples: 1000
+
+experiments:
+  run:
+    - bm25_baseline
+    - dpr_baseline
+    - qatp_colbert
+    - colbert_no_token_gate_ablation
+    - colbert_random_negatives_ablation
+    - colbert_static_pruning_ablation
+  definitions:
+    bm25_baseline:
+      kind: bm25
+      label: "BM25 full-ranking baseline (Pyserini/Anserini) on the same corpus."
+    dpr_baseline:
+      kind: dpr
+      label: "DPR-style dense bi-encoder (BERT-base) trained on identical train triples."
+    qatp_colbert:
+      kind: colbert
+      label: "Query-adaptive token-pruning ColBERT"
+      token_gate: adaptive
+      negative_strategy: hard
+    colbert_no_token_gate_ablation:
+      kind: colbert
+      label: "No token gate (standard ColBERT late interaction)."
+      token_gate: none
+      negative_strategy: hard
+    colbert_random_negatives_ablation:
+      kind: colbert
+      label: "Random negatives only (no hard-negative mining)."
+      token_gate: adaptive
+      negative_strategy: random
+    colbert_static_pruning_ablation:
+      kind: colbert
+      label: "Static pruning ratio instead of query-adaptive pruning."
+      token_gate: static
+      static_keep_ratio: 0.5
+      negative_strategy: hard
